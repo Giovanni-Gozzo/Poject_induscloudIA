@@ -21,6 +21,7 @@ training/               entraînement reproductible (extrait du notebook)
 ├── repository.py       OrderRepository → InMemory / Mongo (source d'entraînement, ADR-0006)
 └── train.py            pipeline scikit-learn, évaluation, MLflow, model card
 orchestration/          réentraînement (séparé de la CI/CD) : pipeline + DAG Airflow
+monitoring/             dérive des données et performance du modèle (séance 7)
 streaming/              RabbitMQ : consommateur, interface logisticien, simulateur de flux
 scripts/                new_api_key.py (clé d'API), seed_mongo.py (données de test MongoDB)
 tests/                  tests automatiques (pytest)
@@ -30,6 +31,7 @@ Dockerfile              image de production : entraînement + API
 docker-compose.yml      API + PostgreSQL en local
 docker-compose.test.yml environnement de test : API, PostgreSQL, MongoDB, RabbitMQ, interface logisticien
 docker-compose.prod.yml environnement de prod (durci, secrets dans .env)
+docker-compose.observability.yml  stack locale Grafana LGTM (traces, logs, métriques)
 .github/                workflows CI/CD, modèles d'Issues et de PR
 ```
 
@@ -130,6 +132,33 @@ curl http://127.0.0.1:8000/metrics | grep delivery_predictions_total
 Prometheus (ou l'agent de l'hébergeur) scrape cet endpoint toutes les 15 s. Les sondes
 `/health` et `/health/ready` restent utilisées par Docker et Coolify.
 
+Les logs sont émis en **JSON sur stdout** (`app/logging_config.py`, [ADR-0010](docs/adr/0010-logs-structures.md)) :
+chaque requête produit une ligne avec méthode, route, statut, durée et `request_id`, sans
+corps de requête ni clé d'API. Les traces **OpenTelemetry** sont activées si
+`OTEL_EXPORTER_OTLP_ENDPOINT` est défini ([ADR-0009](docs/adr/0009-traces-distribuees.md)) ;
+sans collecteur, l'application fonctionne normalement et aucun export réseau n'est tenté.
+Le job [`monitoring/`](monitoring/) calcule la dérive des données et la performance du modèle
+([ADR-0011](docs/adr/0011-performance-modele.md)).
+
+```bash
+# Rapport de dérive et de performance (MongoDB, ou données synthétiques si MONGO_URI absent)
+python -m monitoring.report --mongo-uri mongodb://localhost:27017 \
+  --output monitoring_report.json
+
+# Stack locale Grafana LGTM : collecteur OTel, Tempo, Loki, Prometheus, Grafana
+docker compose -f docker-compose.test.yml -f docker-compose.observability.yml up --build
+# Grafana : http://127.0.0.1:3000 (admin / admin) — traces OTLP sur http://127.0.0.1:4318
+```
+
+## Coûts et conformité (séance 8)
+
+- **Coûts** : l'exploitation tient sur un VPS Hetzner + Coolify, pour environ **15 à 19 € HT/mois**
+  selon la taille du serveur, Object Storage et sauvegardes compris
+  ([ADR-0012](docs/adr/0012-estimation-couts.md)). Budget de référence : 25 € HT/mois.
+- **Données personnelles** : le système ne collecte ni nom, ni adresse, ni e-mail. Les
+  identifiants de commande sont pseudonymes, les logs et métriques sont minimisés, et des durées
+  de conservation sont fixées ([ADR-0013](docs/adr/0013-donnees-personnelles-rgpd.md)).
+
 ## CI/CD (GitHub Actions)
 
 | Workflow | Déclencheur | Ce qu'il fait |
@@ -151,7 +180,12 @@ et du `CHANGELOG` → merge dans `main` et `develop` → `git tag vX.Y.Z && git 
 | `ARTIFACTS_DIR` | `artifacts` | Dossier du modèle et de la model card |
 | `RABBITMQ_URL` | absent → aucune publication | Broker RabbitMQ pour le streaming des prédictions |
 | `RABBITMQ_QUEUE` | `delivery_orders` | File RabbitMQ lue par l'interface logisticien |
-| `MONGO_URI`, `MONGO_DB`, `MONGO_COLLECTION` | absent → données synthétiques | Source d'entraînement MongoDB (ADR-0006) |
+| `MONGO_URI`, `MONGO_DB`, `MONGO_COLLECTION` | absent → données synthétiques | Source d'entraînement et de monitoring MongoDB (ADR-0006, ADR-0011) |
+| `LOG_FORMAT`, `LOG_LEVEL` | `json`, `INFO` | Format et niveau des logs (ADR-0010) |
+| `ENVIRONMENT` | `dev` | Environnement affiché dans les logs et les traces |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | absent → traces désactivées | Collecteur OTLP/HTTP des traces (ADR-0009) |
+| `OTEL_TRACES_SAMPLE_RATIO` | `0.1` | Part des traces échantillonnées en production |
+| `MONGO_IMAGE` | `mongo:7` | Image Docker MongoDB (permet d'utiliser l'image fournie par l'intervenant) |
 
 En production, ces variables sont saisies dans Coolify. **Aucun secret dans git.**
 
@@ -179,6 +213,12 @@ En production, ces variables sont saisies dans Coolify. **Aucun secret dans git.
 | [0005](docs/adr/0005-strategie-de-deploiement.md) | Quelle stratégie de déploiement ? | Rolling update sur healthcheck + Rollback + Hotfix |
 | [0006](docs/adr/0006-postgresql-ou-mongodb.md) | PostgreSQL, MongoDB, autre ? | MongoDB (base analytique, alimentée par ETL), via `OrderRepository` |
 | [0007](docs/adr/0007-securiser-entrees-sorties-et-acces-donnee.md) | Sécuriser les entrées, les sorties et l'accès à la donnée ? | Pare-feu → Traefik → application ; clés d'API hachées par client, avec rôle et expiration |
+| [0008](docs/adr/0008-observabilite-monitoring.md) | Comment superviser l'API ? | Métriques Prometheus, logs et sondes |
+| [0009](docs/adr/0009-traces-distribuees.md) | Comment tracer les requêtes de bout en bout ? | OpenTelemetry + Grafana Tempo (cible) |
+| [0010](docs/adr/0010-logs-structures.md) | Comment collecter et conserver les logs ? | JSON stdout + Grafana Loki (cible) |
+| [0011](docs/adr/0011-performance-modele.md) | Comment surveiller la performance du modèle ? | Dérive des données + évaluation différée (cible) |
+| [0012](docs/adr/0012-estimation-couts.md) | Combien coûte l'exploitation ? | VPS Hetzner + Coolify, 15 à 19 € HT/mois |
+| [0013](docs/adr/0013-donnees-personnelles-rgpd.md) | Quelles données personnelles et comment les protéger ? | Minimisation, rétention, droits RGPD |
 
 ## Éléments à industrialiser (tableau du notebook)
 
@@ -198,5 +238,7 @@ En production, ces variables sont saisies dans Coolify. **Aucun secret dans git.
 | Environnements Test / Prod | 4 | `docker-compose.test.yml` et `docker-compose.prod.yml` (API + Postgres + MongoDB) |
 | MLflow | 4 | suivi des runs dans `training/train.py`, Model Registry à venir |
 | Pipeline batch / flux temps réel | 5 & 6 | `POST /v1/predictions/batch` + RabbitMQ (`OrderEvent`, file quorum `delivery_orders`) + interface logisticien |
-| Supervision | 7 | `GET /metrics` (format Prometheus) + logs + sondes (ADR-0008) |
+| Supervision | 7 | `GET /metrics` (Prometheus), logs JSON, traces OpenTelemetry optionnelles et job de dérive (`monitoring/`), ADR-0008 à 0011 |
+| Coûts d'exploitation | 8 | VPS Hetzner + Coolify, budget 15 à 19 € HT/mois (ADR-0012) |
+| Données personnelles / RGPD | 8 | Minimisation, rétention et droits des personnes (ADR-0013) |
 | Mise à l'échelle | 7 | à venir (facultatif) |

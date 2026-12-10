@@ -71,7 +71,7 @@ Attributs communs à tous les spans :
 | Attribut | Exemple | Rôle |
 |---|---|---|
 | `service.name` | `eligibilite-livraison-express` | Service émetteur |
-| `service.version` | `1.2.0` | Version déployée |
+| `service.version` | `1.3.0` | Version déployée |
 | `deployment.environment` | `prod` / `test` | Environnement |
 | `trace_id`, `span_id` | générés par OpenTelemetry | Corrélation avec les logs |
 

@@ -10,6 +10,8 @@ from typing import Any
 import pika
 
 from app.streaming import DEFAULT_QUEUE_NAME
+from app.logging_config import configure_logging
+from app.telemetry import configure_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +136,8 @@ def consume_forever(
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO)
+    configure_logging(service_name="logistician-consumer")
+    configure_tracing(service_name="logistician-consumer")
     rabbitmq_url = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
     queue_name = os.getenv("RABBITMQ_QUEUE", DEFAULT_QUEUE_NAME)
     consume_forever(rabbitmq_url, OrderQueueState(), queue_name=queue_name)

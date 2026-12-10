@@ -1,0 +1,33 @@
+# Stack d'observabilité locale (séance 7) — à combiner avec l'environnement de test :
+#
+#   docker compose -f docker-compose.test.yml -f docker-compose.observability.yml up --build
+#
+# Grafana : http://127.0.0.1:3000 (admin / admin)
+# OTLP HTTP : http://127.0.0.1:4318
+#
+# L'image grafana/otel-lgtm embarque le collecteur OpenTelemetry, Tempo (traces),
+# Loki (logs), Prometheus (métriques) et Grafana. Les traces de l'API y sont
+# envoyées automatiquement ; les logs JSON restent lisibles via `docker logs`.
+services:
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.42.0
+    ports:
+      - "127.0.0.1:3000:3000"   # Grafana
+      - "127.0.0.1:4318:4318"   # OTLP/HTTP
+    volumes:
+      - otel_lgtm_data:/data
+    restart: unless-stopped
+
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    depends_on:
+      otel-lgtm:
+        condition: service_started
+
+  logistician-ui:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+
+volumes:
+  otel_lgtm_data:

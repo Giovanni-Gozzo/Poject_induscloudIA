@@ -48,7 +48,7 @@ Un **objet JSON par ligne**, avec au minimum :
 | `timestamp` | `2026-12-10T14:32:01.123Z` | Horodatage UTC |
 | `level` | `INFO` / `WARNING` / `ERROR` | Niveau |
 | `service` | `eligibilite-livraison-express` | Service émetteur |
-| `version` | `1.2.0` | Version déployée |
+| `version` | `1.3.0` | Version déployée |
 | `environment` | `prod` / `test` | Environnement |
 | `event` | `http_request` / `order_predicted` / `model_loaded` | Type d'événement |
 | `logger` | `app.main` | Logger Python |
@@ -57,7 +57,7 @@ Un **objet JSON par ligne**, avec au minimum :
 | `trace_id`, `span_id` | hexadécimal | Corrélation avec ADR-0009 |
 | `method`, `route`, `status`, `duration_ms` | `POST`, `/v1/predictions`, `200`, `42.7` | Requête HTTP |
 | `order_id` | `CMD-3F9A1C02B7` | Identifiant pseudonyme de commande |
-| `decision`, `model_version` | `oui`, `1.2.0` | Événement métier |
+| `decision`, `model_version` | `oui`, `1.3.0` | Événement métier |
 | `error.type` | `ValidationError` | Type d'erreur, sans traceback en production |
 
 **Interdits :** en-tête `X-API-Key`, corps de requête et de réponse, nom, e-mail, adresse

@@ -20,17 +20,17 @@ def _record(message: str = "Commande prédite") -> logging.LogRecord:
     record.order_id = "CMD-TEST"
     record.decision = "oui"
     record.probability = 0.93
-    record.model_version = "1.2.0"
+    record.model_version = "1.3.0"
     record.api_key = "sk_do_not_log_me"
     return record
 
 
 def test_json_formatter_produit_une_ligne_json():
-    payload = json.loads(JsonFormatter("svc-test", "1.2.0").format(_record()))
+    payload = json.loads(JsonFormatter("svc-test", "1.3.0").format(_record()))
 
     assert payload["level"] == "INFO"
     assert payload["service"] == "svc-test"
-    assert payload["version"] == "1.2.0"
+    assert payload["version"] == "1.3.0"
     assert payload["message"] == "Commande prédite"
     assert payload["event"] == "order_predicted"
     assert payload["order_id"] == "CMD-TEST"

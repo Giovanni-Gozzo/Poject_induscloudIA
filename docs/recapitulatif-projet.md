@@ -3,13 +3,13 @@
 **Sujet :** déterminer si une commande peut être livrée en express dans la journée.
 **Objectif global :** transformer un notebook expérimental en application de production.
 **Dépôt :** https://github.com/Giovanni-Gozzo/Poject_induscloudIA
-**Production :** https://api.giovannigozzo.fr (version 1.2.0)
+**Production :** https://api.giovannigozzo.fr (version 1.3.0)
 **Mis à jour le :** 10/12/2026
 
 > **État au 10/12/2026 :** le dernier contrôle de l'URL de production renvoie
 > `503 no available server`. Le VPS/Coolify est probablement arrêté ou en maintenance ;
 > il doit être relancé avant la soutenance. Les résultats ci-dessous ont été vérifiés en local
-> et dans la CI pour la release 1.2.0.
+> et dans la CI pour la release 1.3.0.
 
 ---
 
@@ -102,7 +102,7 @@ Principes appliqués : **SOLID** (abstractions `OrderStore` et `ModelRepository`
 | GitHub | Dépôt `Giovanni-Gozzo/Poject_induscloudIA` |
 | GitFlow | `main` (production), `develop` (intégration, branche par défaut), `feature/*`, `release/*`, `hotfix/*` ; fusions `--no-ff` ; **`main` et `develop` protégées** (PR obligatoire, CI verte requise) |
 | Collaboration | [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md), [LICENSE](../LICENSE) (MIT), [SECURITY](../SECURITY.md) (signalement privé activé sur GitHub), [CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md), [CHANGELOG](../CHANGELOG.md) (Keep a Changelog), modèles d'Issues et de PR |
-| Versions | Semantic Versioning : release **v1.2.0** (20/11/2026) |
+| Versions | Semantic Versioning : release **v1.3.0** (10/12/2026), après v1.2.0 (20/11/2026) |
 | Dockerfile | 3 étapes (dépendances → entraînement → image finale) ; image finale **sans pip, sans MLflow, sans code d'entraînement** ; non root ; labels OCI ; aucun `.env` dans l'image |
 | docker-compose.yml | API + PostgreSQL ; conteneur en **lecture seule**, **sans privilèges Linux** (`cap_drop: ALL`, `no-new-privileges`) ; base sans port publié ; API accessible seulement en local ; secrets via `.env` (non commité, modèle `.env.example`) |
 | CI (`ci.yml`) | À chaque push et PR : **pylint** (≥ 9/10), **pytest** avec une vraie base PostgreSQL (couverture ≥ 80 %), construction de l'image |
@@ -159,7 +159,7 @@ Vérifier sur le projet les points suivants :
 | e. Dépôt GitHub avec les fichiers de collaboration | README, CONTRIBUTING, LICENSE, SECURITY, CODE_OF_CONDUCT | ✅ |
 | f. GitFlow ou alternative | `main`, `develop`, `feature/*`, `release/*`, `hotfix/*` | ✅ |
 | g. Image Docker optimisée et minimale | Multi-étapes, sans pip ni MLflow dans l'image finale | ✅ |
-| h. CI/CD avec tests et publication de l'image sur GHCR | `ci.yml` + `release.yml` ; tags `1.1.0` et `1.2.0` publiés | ✅ |
+| h. CI/CD avec tests et publication de l'image sur GHCR | `ci.yml` + `release.yml` ; tags `1.1.0`, `1.2.0` et `1.3.0` publiés | ✅ |
 | i. Connexion à MongoDB ou PostgreSQL pour l'entraînement | `MongoOrderRepository` via `MONGO_URI` | ✅ |
 | j. Orchestrateur de réentraînement | Pipeline + DAG Airflow (voir réserve séance 4) | ✅ |
 
@@ -254,14 +254,15 @@ les ADR sont en place.
 | Tests | **97 réussis**, 6 ignorés en local (tests PostgreSQL, exécutés en CI) |
 | Couverture | **83 %** (minimum demandé : 80 %) |
 | Pylint | **9,97 / 10** |
-| CI | Dernier run `v1.2.0` **vert** (CI et Release) |
-| Image Docker | **1.2.0** et **1.2** publiées sur GHCR (ainsi que 1.1.0 / 1.1) |
+| CI | Dernier run `v1.3.0` **vert** (CI et Release) |
+| Image Docker | **1.3.0** et **1.3** publiées sur GHCR (ainsi que 1.2.0 / 1.2 et 1.1.0 / 1.1) |
 
 **Production (`https://api.giovannigozzo.fr`) :**
 
 | Contrôle | Résultat |
 |---|---|
 | Relevé du 20/11/2026 (release 1.2.0) | `GET /health/ready` : `ready`, version 1.2.0, modèle chargé, base joignable ; `GET /health` : 200 ; `GET /docs` : 404 ; `POST /v1/predictions` sans clé : 401 |
+| Release 1.3.0 (10/12/2026) | CI verte et image `1.3.0` publiée sur GHCR ; déploiement production à effectuer après redémarrage du VPS |
 | Contrôle du 10/12/2026 | **503 `no available server`** — VPS/Coolify à relancer et à re-tester avant la soutenance |
 
 ---

@@ -14,8 +14,9 @@ pouvoir répondre à trois questions sans se connecter au serveur :
 3. **Est-il assez rapide ?** (latence des requêtes, erreurs)
 
 Les sondes `/health` et `/health/ready` (séance 1) répondent à la question 1, mais ne
-donnent aucune mesure d'usage ni de performance. Les logs (JSON, une ligne par requête)
-permettent d'enquêter après coup, mais pas de suivre l'état du système en continu.
+donnent aucune mesure d'usage ni de performance. Les logs stdout, capturés par Docker/Coolify,
+permettent d'enquêter après coup, mais pas de suivre l'état du système en continu ; leur
+structuration et leur rétention sont traitées dans l'ADR-0010.
 
 ## Options considérées
 
@@ -62,8 +63,13 @@ pour éviter une explosion du nombre de séries.
   - taux d'erreurs 5xx > 1 % sur 5 minutes ;
   - `histogram_quantile(0.95, …)` > 1 s sur 5 minutes ;
   - absence de scrape (`up == 0`) → l'API est tombée.
-- **Logs** : une ligne par requête (méthode, route, statut, durée) et les événements métier
-  (commande prédite, événement publié). Aucun secret n'y est écrit (ADR-0007).
+- **Logs** : les logs stdout sont capturés par Docker/Coolify ; leur passage en JSON
+  structuré, la corrélation par `trace_id` et la rétention sont décrits dans l'ADR-0010.
+  Aucun secret n'y est écrit (ADR-0007).
+- **Traces** : la corrélation de bout en bout (HTTP → PostgreSQL → RabbitMQ → consommateur)
+  est décrite dans l'ADR-0009.
+- **Performance du modèle** : la dérive des données et l'évaluation différée des prédictions
+  sont décrites dans l'ADR-0011.
 - **Sondes** : `/health` (vivacité) et `/health/ready` (disponibilité) restent utilisées par
   Docker et Coolify pour le rolling update (ADR-0005).
 
@@ -79,3 +85,10 @@ pour éviter une explosion du nombre de séries.
   des durées et la version du modèle.
 - La supervision de l'infrastructure (CPU/RAM/disque du VPS) reste du ressort de l'hébergeur
   (Hetzner) ; cette ADR couvre l'observabilité **applicative**.
+
+## Voir aussi
+
+- [ADR-0009](0009-traces-distribuees.md) — traces distribuées (OpenTelemetry/Tempo).
+- [ADR-0010](0010-logs-structures.md) — logs JSON et rétention (Loki).
+- [ADR-0011](0011-performance-modele.md) — dérive et performance du modèle.
+- [ADR-0012](0012-estimation-couts.md) — coût des services d'observabilité.

@@ -32,9 +32,10 @@ WORKDIR /build
 RUN pip install mlflow skops -c /tmp/requirements.lock.txt
 COPY training/ training/
 RUN python -m training.train
-# Orchestration et script d'alimentation : utilisés par les services « trainer » et « seed-mongo »
+# Orchestration, monitoring et script d'alimentation : utilisés par les services « trainer » et « seed-mongo »
 # des fichiers docker-compose (jamais copiés dans l'image finale de l'API)
 COPY orchestration/ orchestration/
+COPY monitoring/ monitoring/
 COPY scripts/ scripts/
 
 

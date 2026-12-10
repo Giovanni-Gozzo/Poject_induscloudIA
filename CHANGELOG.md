@@ -7,6 +7,26 @@ et le projet respecte le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+### Added
+- ADR-0009 : traces distribuées OpenTelemetry + Grafana Tempo.
+- ADR-0010 : logs JSON structurés + Grafana Loki.
+- ADR-0011 : monitoring de la performance et de la dérive du modèle.
+- ADR-0012 : estimation des coûts d'exploitation (VPS Hetzner + Coolify).
+- ADR-0013 : données personnelles, bases légales, rétention et mesures RGPD.
+- Traces OpenTelemetry optionnelles (`app/telemetry.py`) : FastAPI, PostgreSQL, MongoDB et RabbitMQ, activées par `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- Logs JSON sur stdout (`app/logging_config.py`) avec middleware de requête (méthode, route, statut, durée, `request_id`).
+- Monitoring de la dérive et de la performance (`monitoring/`) : PSI numérique et catégoriel, ROC-AUC, Brier, couverture des labels, CLI et DAG Airflow.
+- `docker-compose.observability.yml` : stack locale Grafana LGTM (collecteur OTel, Tempo, Loki, Prometheus, Grafana).
+- Variable `MONGO_IMAGE` pour utiliser l'image MongoDB fournie par l'intervenant.
+
+### Changed
+- README : référencement des ADR 0008 à 0013 et ajout des ADR 0009 à 0013, section « Coûts et conformité », documentation du monitoring et des nouvelles variables.
+- `docs/recapitulatif-projet.md` : mise à jour complète (séances 1 à 8, version 1.3.0, état réel du monitoring et de la production).
+- ADR-0008 : renvoi vers les ADR 0009 à 0011 et correction de la description des logs.
+- CI : pylint et couverture incluent désormais `monitoring` ; Dockerfile : copie de `monitoring/` dans l'étape d'entraînement.
+
 ## [1.2.0] - 2026-11-20
 
 ### Added
@@ -53,5 +73,7 @@ et le projet respecte le [Semantic Versioning](https://semver.org/lang/fr/).
 - Modèle intégré à l'image Docker (ADR-0002), Dockerfile pour Coolify.
 - Tests automatiques de l'API et de conformité au contrat OpenAPI.
 
-[Unreleased]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/compare/v1.1.0...develop
+[Unreleased]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/compare/v1.3.0...develop
+[1.3.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.3.0
+[1.2.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.1.0

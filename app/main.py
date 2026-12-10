@@ -16,6 +16,7 @@ from app.config import (API_KEYS, APP_VERSION, DATABASE_URL, DOCS_ENABLED, MODEL
                         SERVICE_NAME)
 from app.errors import (ApiError, api_error_handler, http_error_handler,
                         unhandled_error_handler, validation_error_handler)
+from app.logging_config import configure_logging
 from app.model import ModelService
 from app.model_repository import FileModelRepository
 from app.schemas import (BatchPredictionRequest, BatchPredictionResponse, Error, HealthStatus,
@@ -23,8 +24,9 @@ from app.schemas import (BatchPredictionRequest, BatchPredictionResponse, Error,
 from app.security import ApiKeyRegistry, Authenticator, RateLimiter, Role, parse_api_keys
 from app.store import OrderStore, build_store
 from app.streaming import OrderEventPublisher, build_event_publisher
+from app.telemetry import configure_tracing
 
-logging.basicConfig(level=logging.INFO)
+configure_logging()
 logger = logging.getLogger(SERVICE_NAME)
 
 model_service = ModelService(FileModelRepository(MODEL_PATH, MODEL_CARD_PATH))  # ADR-0002
@@ -105,6 +107,37 @@ async def observe_requests(request: Request, call_next) -> Response:
     return response
 
 
+@app.middleware("http")
+async def log_requests(request: Request, call_next) -> Response:
+    """Journalise chaque requête en JSON, sans corps ni secret (ADR-0010)."""
+    request_id = request.headers.get("X-Request-ID", uuid.uuid4().hex)
+    start = time.perf_counter()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", request.url.path)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    level = logging.ERROR if response.status_code >= 500 else (
+        logging.WARNING if response.status_code >= 400 else logging.INFO
+    )
+    logger.log(
+        level, "Requête HTTP traitée",
+        extra={
+            "event": "http_request",
+            "request_id": request_id,
+            "method": request.method,
+            "route": endpoint,
+            "status": response.status_code,
+            "duration_ms": duration_ms,
+        },
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+# Les traces sont optionnelles : sans OTEL_EXPORTER_OTLP_ENDPOINT, cet appel ne fait rien.
+configure_tracing(app, SERVICE_NAME, APP_VERSION)
+
+
 def new_order_id() -> str:
     """Génère un identifiant unique, ex. CMD-3F9A1C02B7."""
     return f"CMD-{uuid.uuid4().hex[:10].upper()}"
@@ -163,7 +196,14 @@ def predict_and_store(order: OrderFeatures) -> None:
     store.save_prediction(prediction)
     event_publisher.publish(build_order_event(order, prediction))
     logger.info("Commande %s prédite : %s (%.4f)",
-                order.order_id, prediction.decision, prediction.probability)
+                order.order_id, prediction.decision, prediction.probability,
+                extra={
+                    "event": "order_predicted",
+                    "order_id": order.order_id,
+                    "decision": prediction.decision,
+                    "probability": prediction.probability,
+                    "model_version": prediction.model_version,
+                })
 
 
 @app.post("/v1/orders", tags=["orders"], operation_id="createOrder",

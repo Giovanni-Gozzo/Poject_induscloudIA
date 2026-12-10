@@ -22,12 +22,16 @@ services:
     build:
       context: .
       args:
-        VERSION: ${APP_VERSION:-1.1.0}
+        VERSION: ${APP_VERSION:-1.3.0}
     environment:
       DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?à définir dans .env}@db:5432/livraison
       API_KEYS: ${API_KEYS:?à définir dans .env}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
       DOCS_ENABLED: "false"
+      ENVIRONMENT: prod
+      LOG_FORMAT: json
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-0.1}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?à définir dans .env}:${RABBITMQ_PASSWORD:?à définir dans .env}@rabbitmq:5672/
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-delivery_orders}
     ports:
@@ -43,11 +47,15 @@ services:
     build:
       context: .
       args:
-        VERSION: ${APP_VERSION:-1.1.0}
+        VERSION: ${APP_VERSION:-1.3.0}
     command: ["uvicorn", "streaming.logistician_ui:app", "--host", "0.0.0.0", "--port", "8080"]
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?à définir dans .env}:${RABBITMQ_PASSWORD:?à définir dans .env}@rabbitmq:5672/
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-delivery_orders}
+      ENVIRONMENT: prod
+      LOG_FORMAT: json
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-0.1}
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
@@ -92,7 +100,7 @@ services:
     restart: unless-stopped
 
   mongo:
-    image: mongo:7
+    image: ${MONGO_IMAGE:-mongo:7}
     environment:
       # Authentification activée en production (ADR-0006, conséquence 3)
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?à définir dans .env}

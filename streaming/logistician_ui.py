@@ -10,9 +10,13 @@ from threading import Event, Thread
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 
+from app.config import APP_VERSION
+from app.logging_config import configure_logging
 from app.streaming import DEFAULT_QUEUE_NAME
+from app.telemetry import configure_tracing
 from streaming.consumer import OrderQueueState, consume_forever
 
+configure_logging(service_name="logistician-ui", version=APP_VERSION)
 queue_state = OrderQueueState()
 _stop_event = Event()
 
@@ -121,6 +125,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Interface Logisticien (Streaming)", lifespan=lifespan)
+
+configure_tracing(app, service_name="logistician-ui", version=APP_VERSION)
 
 
 @app.get("/", response_class=HTMLResponse)

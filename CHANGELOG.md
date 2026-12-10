@@ -7,6 +7,14 @@ et le projet respecte le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
+### Fixed
+- Docker : `chmod` des fichiers de l'image finale pour que l'utilisateur non-root puisse les lire, y compris lorsque les fichiers source sont en mode 600.
+
+### Changed
+- Documentation : résultats des tests d'intégration Docker (API, PostgreSQL, RabbitMQ, interface logisticien, traces OpenTelemetry) et mise à jour du récapitulatif.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
@@ -73,7 +81,8 @@ et le projet respecte le [Semantic Versioning](https://semver.org/lang/fr/).
 - Modèle intégré à l'image Docker (ADR-0002), Dockerfile pour Coolify.
 - Tests automatiques de l'API et de conformité au contrat OpenAPI.
 
-[Unreleased]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/compare/v1.3.0...develop
+[Unreleased]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/compare/v1.3.1...develop
+[1.3.1]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.3.1
 [1.3.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Giovanni-Gozzo/Poject_induscloudIA/releases/tag/v1.1.0

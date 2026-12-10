@@ -75,6 +75,9 @@ COPY streaming/ streaming/
 COPY --from=train /build/artifacts/express_delivery_model.joblib \
                   /build/artifacts/model_card.json \
                   artifacts/
+# Certains environnements (macOS, archives) peuvent produire des fichiers en 600 :
+# on garantit que l'utilisateur non-root peut les lire.
+RUN chmod -R a+rX /app/app /app/streaming /app/artifacts
 
 USER appuser
 
